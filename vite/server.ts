@@ -22,6 +22,7 @@ export const WATCH_IGNORED = [
 ]
 
 export function createDevServerOptions(host: string | undefined, rootDir: string): ServerOptions {
+  const enableWatching = process.env.VITE_DEV_WATCHING === 'true'
   return {
     port: 1420,
     strictPort: true,
@@ -37,9 +38,11 @@ export function createDevServerOptions(host: string | undefined, rootDir: string
     // component's props, and serializing the editor state behind them freezes the tab, so only
     // errors are forwarded.
     forwardConsole: { unhandledErrors: true, logLevels: ['error'] },
-    watch: {
-      // Ignore nested checkouts, not an active checkout whose own path contains .worktrees.
-      ignored: [...WATCH_IGNORED, `${normalizePath(resolve(rootDir, '.worktrees'))}/**`]
-    }
+    watch: enableWatching
+      ? {
+          // Ignore nested checkouts, not an active checkout whose own path contains .worktrees.
+          ignored: [...WATCH_IGNORED, `${normalizePath(resolve(rootDir, '.worktrees'))}/**`]
+        }
+      : null
   }
 }
