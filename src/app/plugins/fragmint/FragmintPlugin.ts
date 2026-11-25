@@ -13,7 +13,7 @@ import type {
   , SettingsAreaContribution
   , WorkspaceVisibilityContext
 } from '@/app/plugins/base/pluginTypes'
-import { requestFragmintCenterDeactivate } from '@/app/plugins/fragmint/state/centerMode'
+import { fragmintCenterActive, requestFragmintCenterDeactivate } from '@/app/plugins/fragmint/state/centerMode'
 import FragmintCenterView from '@/app/plugins/fragmint/views/FragmintCenterView.vue'
 import FragmintLeftSection from '@/app/plugins/fragmint/views/FragmintLeftSection.vue'
 import FragmintPluginView from '@/app/plugins/fragmint/views/FragmintPluginView.vue'
@@ -66,6 +66,7 @@ function setCanvasViewportFromUnity(panX: number, panY: number, zoom: number): v
 }
 
 function sendLatestUnityViewport(): void {
+  if (!fragmintCenterActive.value) return
   const current = FragmintViewport.current
   if (current === null)
     throw new Error('FragmintViewport.current is not initialized.')
@@ -165,6 +166,7 @@ function ensureViewportOutboundSync(): void {
   if (stopViewportOutboundSync !== null) return
   const store = useFollowingEditorStore()
   stopViewportOutboundSync = store.onEditorEvent('viewport:changed', () => {
+    if (!fragmintCenterActive.value) return
     scheduleUnityViewportSend()
   })
 }

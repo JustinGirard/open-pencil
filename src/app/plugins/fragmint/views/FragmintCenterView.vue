@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useActiveEditorStoreRef } from '@/app/editor/active-store'
-import { fragmintCenterDeactivateToken } from '@/app/plugins/fragmint/state/centerMode'
+import { fragmintCenterActive, fragmintCenterDeactivateToken } from '@/app/plugins/fragmint/state/centerMode'
 import FragmintUnityHost from '@/app/plugins/fragmint/views/FragmintUnityHost.vue'
 
 const route = useRoute()
 const router = useRouter()
 const storeRef = useActiveEditorStoreRef()
+
+watch(
+  () => route.query.center_plugin,
+  value => { fragmintCenterActive.value = value === 'fragmint' },
+  { immediate: true, flush: 'sync' }
+)
+onUnmounted(() => { fragmintCenterActive.value = false })
 
 function clearFragmintCenterMode() {
   if (route.query.center_plugin !== 'fragmint') return
