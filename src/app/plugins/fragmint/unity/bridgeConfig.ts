@@ -13,6 +13,7 @@ export interface FragmintBridgeConfig {
   graphPath: string | null
   singleGraphViewerEnabled: boolean | null
   applicationEnv: ApplicationEnvSpec
+  sectionApplicationEnv: DataRecord
 }
 
 const LEGACY_SERVER_SESSION_KEY = 'basepage_signin_demo.server_session'
@@ -133,7 +134,8 @@ export async function resolveFragmintBridgeConfig(): Promise<FragmintBridgeConfi
       authToken: remote.user_token,
       graphPath: query.graph_path,
       singleGraphViewerEnabled,
-      applicationEnv
+      applicationEnv,
+      sectionApplicationEnv: parsedApplicationEnv
     }
   } catch (error) {
     throw error

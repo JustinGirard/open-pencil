@@ -19,7 +19,13 @@ export function sendBridgeMessage(
 ): boolean {
   if (typeof unity.SendMessage !== 'function') return false
   try {
+    console.info('[UNITY_TRACE][open-pencil][SEND_MESSAGE]', {
+      target: 'WebRuntimeBridge',
+      method,
+      payload: payloadJson
+    })
     unity.SendMessage('WebRuntimeBridge', method, payloadJson)
+    console.info('[UNITY_TRACE][open-pencil][DISPATCHED]', { target: 'WebRuntimeBridge', method })
     return true
   } catch (error) {
     console.warn(`[fragmint-plugin] bridge call failed: ${method}`, error)
