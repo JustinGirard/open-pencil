@@ -56,6 +56,7 @@ class GraphSelectionSpec extends BaseData.define({
   }
 }
 
+const emit = defineEmits<{ select: [] }>()
 const route = useRoute()
 const router = useRouter()
 const isActive = computed(() => route.query.center_plugin === 'fragmint')
@@ -373,7 +374,10 @@ async function onSelectGraph(graphId: string): Promise<void> {
 
   const current = readSelectedGraphId()
   const matchesCurrentSelection = current === graphId
-  if (matchesCurrentSelection) return
+  if (matchesCurrentSelection) {
+    emit('select')
+    return
+  }
 
   const selectedGraph = findGraphById(graphId)
   const selectedGraphName = selectedGraph ? (selectedGraph.graph_name ?? '').trim() : ''
@@ -408,6 +412,8 @@ async function onSelectGraph(graphId: string): Promise<void> {
   try {
     const nodeIds = await listFragmintNodesForGraph({ rootPath: normalizedRootPath, executionGraphPath })
     if (nodeListRequestId !== selectNodeListRequestSeq || readSelectedGraphId() !== graphId) return
+
+    emit('select')
 
     console.info('[Fragmint list_nodes] success', {
       graphId,

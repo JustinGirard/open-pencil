@@ -127,8 +127,9 @@ const hideRightPanel = computed(() => workspaceVisibility.value.hideRightPanel =
     <div class="relative flex min-w-0 flex-1">
       <EditorCanvas />
       <ActiveRoomOverlay />
+      <PluginCenterOverride />
       <MobileHud />
-      <Toolbar />
+      <Toolbar v-if="!centerOverrideActive" />
     </div>
     <MobileDrawer />
   </div>

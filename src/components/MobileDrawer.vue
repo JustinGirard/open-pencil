@@ -8,6 +8,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from '@open-pencil/vue'
 
 import { useEditorStore } from '@/app/editor/active-store'
+import PluginLeftSections from '@/app/plugins/mounts/PluginLeftSections.vue'
 import { useMotionTransition } from '@/app/shell/motion/transitions'
 import {
   DRAWER_SPRING_DAMPING,
@@ -60,10 +61,14 @@ function setDrawerTab(tab: DrawerTab) {
 
 const isOpen = computed(() => snap.value !== 'closed')
 
+function closeDrawer() {
+  snap.value = 'closed'
+  targetHeight.value = snapHeight('closed')
+}
+
 function toggleTab(tab: DrawerTab) {
   if (getDrawerTab() === tab && isOpen.value) {
-    snap.value = 'closed'
-    targetHeight.value = snapHeight('closed')
+    closeDrawer()
     return
   }
 
@@ -177,6 +182,7 @@ const drawerTransition = useMotionTransition({
       <div data-test-id="mobile-drawer-content" class="min-h-0 flex-1 overflow-y-auto">
         <TabsContent value="layers" class="mt-0 h-full data-[state=inactive]:hidden">
           <div data-test-id="mobile-drawer-layers" class="flex h-full flex-col">
+            <PluginLeftSections @select="closeDrawer" />
             <PagesPanel />
             <div class="border-t border-border" />
             <header class="shrink-0 px-3 py-2 text-[11px] tracking-wider text-muted uppercase">
