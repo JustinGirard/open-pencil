@@ -314,6 +314,7 @@ async function start() {
 
   ready.value = true
   progress.value = 100
+  console.info('[UNITY_TRACE][open-pencil][UNITY_READY]')
   injectBridgePayloads()
 }
 
@@ -321,9 +322,12 @@ function injectBridgePayloads() {
   if (!unity) return
   if (!bridgeConfig.value) throw new Error('[fragmint-plugin] bridge config not resolved')
 
+  console.info('[UNITY_TRACE][open-pencil][APPLICATION_ENV_BEFORE_INJECTION]',
+    JSON.stringify(bridgeConfig.value.sectionApplicationEnv))
   const startupEnv = buildStartupApplicationEnvPayload(bridgeConfig.value)
   if (startupEnv) {
     const payload = JSON.stringify(startupEnv)
+    console.info('[UNITY_TRACE][open-pencil][RESOLVED_APPLICATION_ENV]', payload)
     if (payload !== lastRegistrationPayload.value) {
       const sentRegistration = sendBridgeMessage(unity, 'UpsertAndSelectServerRegistration', payload)
       if (sentRegistration) {
