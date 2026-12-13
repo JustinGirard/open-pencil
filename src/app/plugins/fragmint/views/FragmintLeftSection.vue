@@ -137,21 +137,6 @@ function readSelectedGraphId(): string {
   return graphState['selected_graph_id'] as string
 }
 
-function writeSelectedGraphId(graphId: string): void {
-  graphState['selected_graph_id'] = graphId
-}
-
-function writeSelectedGraphPath(graphPath: string): void {
-  graphState['selected_graph_path'] = graphPath
-}
-
-function readGraphStorageRoot(): string {
-  const raw = styleState['graph_storage_root']
-  if (typeof raw !== 'string' || raw.trim().length === 0)
-    throw new Error('graph_selection_missing_graph_storage_root')
-  return raw
-}
-
 function buildSelectedGraphSavePath(selection: GraphSelectionSpec): string {
   const gid = selection.graph_id.trim()
   const gname = selection.graph_name.trim()
@@ -169,6 +154,39 @@ function findGraphById(graphId: string): FragmintGraphNode | null {
     return row
   }
   return null
+}
+
+async function synchronizeGraphSelection(graphId: string): Promise<{
+  graph: FragmintGraphNode
+  selection: GraphSelectionSpec
+  changed: boolean
+}> {
+  const graph = findGraphById(graphId)
+  if (!graph) throw new Error('graph_selection_missing_graph_id')
+
+  const cfg = await resolveFragmintBridgeConfig()
+  const graphStorageRoot = cfg.sectionApplicationEnv.graph_storage_root
+  if (typeof graphStorageRoot !== 'string' || !graphStorageRoot.trim())
+    throw new Error('graph_selection_missing_graph_storage_root')
+  const selection = new GraphSelectionSpec({
+    graph_id: graph.graph_id,
+    graph_name: graph.graph_name,
+    graph_storage_root: graphStorageRoot.trim(),
+    selected_server: cfg.remoteName
+  })
+  const path = buildSelectedGraphSavePath(selection)
+  const changed =
+    readSelectedGraphId() !== selection.graph_id ||
+    graphState['selected_graph_path'] !== path
+
+  if (changed) FragmintViewport.current = null
+  styleState.update({ graph_storage_root: selection.graph_storage_root })
+  graphState.update({
+    selected_graph_id: selection.graph_id,
+    selected_graph_path: path
+  })
+  selectedGraphId.value = selection.graph_id
+  return { graph, selection, changed }
 }
 
 function nextSelectNodeListRequestId(): number {
@@ -328,6 +346,10 @@ async function requestGraphRefresh(targetDirtyAtMs: number, force = false): Prom
     const nextGraphs = await listFragmintGraphs()
     graphs.value = nextGraphs
     updateExpandedKeys(buildTree(nextGraphs))
+    const existing = findGraphById(readSelectedGraphId())
+    const initial = existing ?? nextGraphs.find(graph => graph.graph_name === 'Default')
+    if (!initial) throw new Error('graph_selection_missing_default')
+    await synchronizeGraphSelection(initial.graph_id)
     error.value = null
   } catch (err) {
     error.value = formatGraphListError(err)
@@ -372,29 +394,11 @@ async function onSelectGraph(graphId: string): Promise<void> {
   if (!graphId) return
   ensureGraphsOpen()
 
-  const current = readSelectedGraphId()
-  const matchesCurrentSelection = current === graphId
-  if (matchesCurrentSelection) {
+  const { graph: selectedGraph, selection, changed } = await synchronizeGraphSelection(graphId)
+  if (!changed) {
     emit('select')
     return
   }
-
-  const selectedGraph = findGraphById(graphId)
-  const selectedGraphName = selectedGraph ? (selectedGraph.graph_name ?? '').trim() : ''
-  const cfg = await resolveFragmintBridgeConfig()
-  const selection = new GraphSelectionSpec({
-    graph_id: graphId,
-    graph_name: selectedGraphName,
-    graph_storage_root: readGraphStorageRoot(),
-    selected_server: cfg.remoteName
-  })
-
-  FragmintViewport.current = null
-
-  writeSelectedGraphId(graphId)
-  const selectedGraphPath = buildSelectedGraphSavePath(selection)
-  writeSelectedGraphPath(selectedGraphPath)
-  selectedGraphId.value = graphId
 
   const nodeListRequestId = nextSelectNodeListRequestId()
   const rootPath = selectedGraph?.root_path

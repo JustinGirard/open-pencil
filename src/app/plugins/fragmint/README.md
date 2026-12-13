@@ -6,8 +6,10 @@ This directory contains the OpenPencil-side Fragmint plugin runtime used when Op
 
 Authoritative architecture and ownership references:
 
-- `docs/openpencil_embed_architecture_guide.md` (primary for current embed path)
-- `docs/application_env_web_bridge_guide.md` (legacy bridge behavior; reference only)
+- [ProcessingGraph embed architecture](../../../../../ProcessingGraph/docs/openpencil_embed_architecture_guide.md) (intent and ownership)
+- [ProcessingGraph embed implementation](../../../../../ProcessingGraph/docs/openpencil_embed_implementation_guide.md) (source-linked integration snapshot)
+- [ProcessingGraph ApplicationState and messaging](../../../../../ProcessingGraph/docs/application_state_architecture_guide.md) (bridge command/state boundary)
+- [Legacy web bridge](../../../../../ProcessingGraph/docs/application_env_web_bridge_guide.md) (legacy behavior; reference only)
 
 Current forward path:
 
@@ -120,6 +122,7 @@ From the embed architecture guide (current known work):
 3. Keep Unity runtime side effects in `views/FragmintUnityHost.vue` and `unity/*`.
 4. Preserve fail-fast behavior for required runtime configuration (no silent fallback defaults).
 5. When bridge behavior changes, update:
-   - this README
-   - `docs/openpencil_embed_architecture_guide.md`
-   - and, if legacy behavior is touched, `docs/application_env_web_bridge_guide.md`
+    - this README
+    - the linked ProcessingGraph implementation guide for observed behavior,
+      or its architecture guide when intent changes
+    - and the linked legacy bridge guide if legacy behavior is touched

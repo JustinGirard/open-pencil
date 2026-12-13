@@ -87,8 +87,11 @@ class ApplicationStateEntry {
   }
 
   private writeField(field: string, value: unknown): void {
-    const current = this.readObject()
-    const candidate: DataRecord = { ...current, [field]: value }
+    this.update({ [field]: value })
+  }
+
+  update(fields: DataRecord): void {
+    const candidate: DataRecord = { ...this.readObject(), ...fields }
     const validated = ApplicationState._createData(this.key, candidate)
     localStorage.setItem(this.storageKey, JSON.stringify(validated))
   }
