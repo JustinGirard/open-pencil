@@ -125,6 +125,7 @@ export function createCanvasSurfaceManager({
 
     const glCtx = canvas.getContext('webgl2') ?? null
     state.renderer = new SkiaRenderer(ck, surface, glCtx)
+    state.renderer.suppressNonRulerOverlays = options?.suppressNonRulerOverlays === true
     state.renderer.onImagePreviewReady = () => renderLoop.markDirty()
     state.renderer.imagePreviews.setDecoder(createImagePreviewDecoder())
     state.renderer.presentationColorSpace = result.presentation ?? 'srgb'

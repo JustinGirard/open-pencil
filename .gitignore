@@ -40,6 +40,8 @@ test-results/
 playwright-report/
 blob-report/
 storybook-static/
+.nyc_output/
+coverage-final.json
 .publish/
 .npm-packages/
 .vite/

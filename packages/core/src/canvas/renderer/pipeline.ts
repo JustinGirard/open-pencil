@@ -208,12 +208,14 @@ function drawAboveScene(
   canvas.save()
   canvas.scale(r.dpr, r.dpr)
   r.labelCache.update(graph, r.pageId, sceneVersion, graph.positionPreviewVersion)
-  if (!overlays.playing) drawLabelPass(r, canvas, graph, selectedIds, overlays)
+  if (!overlays.playing && !r.suppressNonRulerOverlays)
+    drawLabelPass(r, canvas, graph, selectedIds, overlays)
   canvas.restore()
 
   canvas.save()
   canvas.scale(r.dpr, r.dpr)
-  if (!overlays.playing) drawOverlayPass(r, canvas, graph, selectedIds, overlays)
+  if (!overlays.playing && !r.suppressNonRulerOverlays)
+    drawOverlayPass(r, canvas, graph, selectedIds, overlays)
   drawChromePass(r, canvas, graph, selectedIds, overlays)
   canvas.restore()
 }

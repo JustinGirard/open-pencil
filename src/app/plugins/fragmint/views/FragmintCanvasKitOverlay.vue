@@ -17,7 +17,8 @@ const { hitTestSectionTitle, hitTestComponentLabel, hitTestFrameTitle } = useCan
   store,
   {
   layer: 'overlays',
-  showRulers: true
+  showRulers: true,
+  suppressNonRulerOverlays: true
 }
 )
 

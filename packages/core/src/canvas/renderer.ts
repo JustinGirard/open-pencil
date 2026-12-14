@@ -223,6 +223,7 @@ export class SkiaRenderer {
   issueMarkers: PlacedIssueMarker[] = []
   /** Screen rectangles of UI floating over this canvas, which overlays such as edge pins avoid. */
   overlayObstacles: readonly Rect[] = []
+  suppressNonRulerOverlays = false
 
   boundEffectLayersToViewport = false
   worldViewport = { x: 0, y: 0, w: 0, h: 0 }

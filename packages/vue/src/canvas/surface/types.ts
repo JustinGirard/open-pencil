@@ -43,6 +43,11 @@ export interface UseCanvasOptions {
    */
   onReady?: () => void
   /**
+   * Suppresses non-ruler overlay rendering (labels, selection chrome, guides, markers, cursors)
+   * while keeping the chrome pass (rulers/HUD) active.
+   */
+  suppressNonRulerOverlays?: boolean
+  /**
    * Reports the color space the canvas actually presents, including fallbacks, or null
    * when no surface could be configured.
    */
