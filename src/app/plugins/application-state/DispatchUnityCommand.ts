@@ -1,3 +1,5 @@
+import { randomHex } from '@open-pencil/scene-graph/random'
+
 import { ApplicationMessaging } from '@/app/plugins/application-state/ApplicationMessaging'
 import type { BridgeMessage } from '@/app/plugins/application-state/BridgeMessage'
 import { toast } from '@/app/shell/ui'
@@ -23,7 +25,7 @@ export function DispatchUnityCommand({
   onSuccess,
   onFailure
 }: DispatchUnityCommandArgs): BridgeMessage {
-  const id = `unity-command:${crypto.randomUUID()}`
+  const id = `unity-command:${randomHex()}`
   try {
     return ApplicationMessaging.Instance().SendMessage(
       url,
