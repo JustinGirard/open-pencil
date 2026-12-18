@@ -1,4 +1,9 @@
 import { resolveFragmintBridgeConfig } from '@/app/plugins/fragmint/unity/bridgeConfig'
+import {
+  listFragmintGraphs,
+  type FragmintGraphNode
+} from '@/app/plugins/fragmint/graphs/listGraphs'
+import { createCanvasId } from '@/app/storage/id'
 
 const ROOT_PATH = '__root'
 const FIELD_SET_CLASS_NAME = 'FieldSet'
@@ -207,6 +212,57 @@ async function postFragmintCommand(commandId: string, data: Dict): Promise<Dict>
   return payload
 }
 
+export async function copyFragmintGraph(
+  source: FragmintGraphNode,
+  destinationName: string
+): Promise<string> {
+  const name = destinationName.trim()
+  if (!source.graph_id || !source.graph_name || !source.root_path?.trim()) {
+    throw new Error('Copy source requires graph_id, graph_name and root_path')
+  }
+  if (!name) throw new Error('Copy destination requires a graph name')
+
+  const graphId = createCanvasId()
+  const registered = await postFragmintCommand('register_graph', {
+    graph_id: graphId,
+    graph_name: name,
+    overwrite: false
+  })
+  if (
+    registered.status !== 'ok' ||
+    registered.graph_id !== graphId ||
+    registered.registration_created !== true
+  ) {
+    throw new Error('register_graph did not confirm creation of the requested destination')
+  }
+
+  const destination = (await listFragmintGraphs()).find(graph => graph.graph_id === graphId)
+  if (destination?.graph_name !== name || !destination.root_path?.trim()) {
+    throw new Error('Registered copy destination is missing its name or root_path')
+  }
+
+  const srcRootPath = source.root_path.trim()
+  const dstRootPath = destination.root_path.trim()
+  const srcSavePath = srcRootPath.endsWith('_save.json')
+    ? srcRootPath
+    : `${srcRootPath.replace(/\/$/, '')}/${source.graph_name}_save.json`
+  const dstSavePath = dstRootPath.endsWith('_save.json')
+    ? dstRootPath
+    : `${dstRootPath.replace(/\/$/, '')}/${name}_save.json`
+  const copied = await postFragmintCommand('copy_graph', {
+    src_root_path: srcSavePath,
+    dst_root_path: dstSavePath
+  })
+  if (
+    copied.status !== 'ok' ||
+    asObject(copied.registry)?.status !== 'ok' ||
+    copied.dst_key !== `${name}_save.json`
+  ) {
+    throw new Error('copy_graph did not confirm the requested destination')
+  }
+  return graphId
+}
+
 type RootGraphSnapshot = {
   executionGraphPath: string
   graph: Record<string, Dict>
@@ -228,6 +284,75 @@ async function getRootGraphSnapshot(): Promise<RootGraphSnapshot> {
     if (node) graph[nodeId] = node
   }
   return { executionGraphPath, graph }
+}
+
+export async function getFragmintGraphSnapshot(
+  rootPath: string,
+  executionGraphPath: string
+): Promise<Record<string, unknown>> {
+  if (!rootPath || !executionGraphPath) {
+    throw new Error('Fragmint graph_op(get_graph) requires root and execution graph path')
+  }
+  const response = await postFragmintCommand('graph_op', {
+    root_path: rootPath,
+    execution_graph_path: executionGraphPath,
+    op: 'get_graph',
+    payload: {}
+  })
+  const result = asObject(response.result)
+  const graph = result ? asObject(result.graph) : null
+  if (response.status !== 'ok' || !graph) {
+    throw new Error('Fragmint graph_op(get_graph) missing canonical graph payload')
+  }
+  return graph
+}
+
+export async function executeFragmintGraphNode(
+  graphId: string,
+  nodeId: string,
+  className: string,
+  method: string,
+  args: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const response = await postFragmintCommand('execute', {
+    target: {
+      root_path: `<gid-${graphId}->/`,
+      cache_path: nodeId,
+      class_path: '',
+      class_name: className
+    },
+    name: method,
+    args
+  })
+  return response
+}
+
+export async function saveFragmintGraphSnapshot(
+  graphId: string,
+  graphName: string,
+  rootPath: string,
+  document: Record<string, unknown>
+): Promise<void> {
+  if (!graphId || !graphName || !rootPath) {
+    throw new Error('Whole-graph Save requires registered graph identity and root path')
+  }
+  const saved = await postFragmintCommand('add_graph', {
+    key: `${graphName}_save.json`,
+    root_path: rootPath,
+    overwrite: true,
+    affect_files: true,
+    execution_graph: document
+  })
+  if (saved.status !== 'ok' || saved.graph_id !== graphId ||
+      saved.files_created !== true) {
+    throw new Error('Managed whole-graph Save did not confirm the selected graph')
+  }
+  const readBack = await getFragmintGraphSnapshot(
+    `<gid-${graphId}->/`, `executions/${graphName}.json`
+  )
+  if (JSON.stringify(readBack) !== JSON.stringify(document)) {
+    throw new Error('Whole-graph Save read-back differs from the submitted document')
+  }
 }
 
 async function ensureFieldSchema(nodeId: string): Promise<void> {

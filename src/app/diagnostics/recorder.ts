@@ -1,3 +1,4 @@
+import { createCanvasId } from '@/app/storage/id'
 import { createIDBDiagnosticsStore, type DiagnosticsStore } from './idb'
 import {
   getDiagnosticsRetention,
@@ -42,7 +43,7 @@ function notify(): void {
 }
 
 function makeEvent(input: DiagnosticEventInput): DiagnosticEvent {
-  return { ...input, id: crypto.randomUUID(), timestamp: input.timestamp ?? Date.now() }
+  return { ...input, id: createCanvasId(), timestamp: input.timestamp ?? Date.now() }
 }
 
 function enqueue(operation: () => Promise<void>): void {
